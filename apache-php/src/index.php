@@ -1,29 +1,8 @@
-<?php
 
-declare(strict_types=1);
+<?php session_start();
+/*Flight::set('flight.handle_errors', false)*/
+// forcer l'affichage des erreurs serveurs
+ini_set('display_errors', 1);
+// inclusion de votre fichier de routes
+include('index.inc.php');
 
-require_once 'flight/Flight.php';
-
-Flight::route('/', function() {
-    Flight::render('accueil');
-});
-
-Flight::route('/test-db', function () {
-    $host = 'db';
-    $port = 5432;
-    $dbname = 'mydb';
-    $user = 'postgres';
-    $pass = 'postgres';
-
-    // Connexion BDD
-    $link = pg_connect("host=$host port=$port dbname=$dbname user=$user password=$pass");
-
-    $sql = "SELECT * FROM points";
-    $query = pg_query($link, $sql);
-    $results = pg_fetch_all($query);
-    Flight::json($results);
-});
-
-Flight::start();
-
-?>
