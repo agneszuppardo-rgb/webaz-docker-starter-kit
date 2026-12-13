@@ -1,4 +1,3 @@
-
 <?php session_start();
 /*Flight::set('flight.handle_errors', false)*/
 // forcer l'affichage des erreurs serveurs

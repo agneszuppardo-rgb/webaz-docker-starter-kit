@@ -1,9 +1,8 @@
-
 <?php
-
 declare(strict_types=1);
-
 require_once 'flight/Flight.php';
+require_once 'db.inc.php';
+//page d'accueil inventaire  
 Flight::route('/', function() {
     Flight::render('accueil');
 });
@@ -26,6 +25,74 @@ Flight::route('/test-db', function () {
 Flight::route('GET /api/test', function () {
     Flight::json(['ok' => true]);
 });
+
+// Transforme une ligne SQL en tableau prêt pour le JSON.
+// Les types sont forcés explicitement : PDO peut renvoyer des chaînes
+// pour les nombres, et le code doit rester une chaîne ("0427" ≠ 427).
+function formatObjet(array $r): array
+{
+    // Les colonnes INT[] arrivent sous la forme "{32,32}" : on les convertit en tableau
+    $versTableau = fn($s) => array_map('intval', explode(',', trim($s, '{}')));
+
+    $objet = [
+        'id'       => (int) $r['id'],
+        'nom'      => $r['nom'],
+        'type'     => $r['type'],
+        // Choix de géométrie : lat/lng en nombres, directement utilisables par Leaflet
+        'lat'      => (float) $r['lat'],
+        'lng'      => (float) $r['lng'],
+        'minZoom'  => (int) $r['min_zoom_visible'],
+        'depart'   => (bool) $r['depart'],
+        'final'    => (bool) $r['est_final'],
+        'icone'    => [
+            'url'    => $r['icone_url'],
+            'taille' => $versTableau($r['icone_taille']),
+            'ancre'  => $versTableau($r['icone_ancre']),
+        ],
+        'indice'   => $r['indice'],
+        'idBloque' => $r['id_bloque'] !== null ? (int) $r['id_bloque'] : null,
+        'idLibere' => $r['id_libere'] !== null ? (int) $r['id_libere'] : null,
+    ];
+    // Le code n'est envoyé que pour les objets "code", jamais pour les autres
+    if ($r['type'] === 'code') {
+        $objet['code'] = $r['code'];
+    }
+    return $objet;
+}
+
+// GET api/objets        -> objets de départ
+// GET api/objets/N      -> un objet précis
+// GET api/objets?id=N   -> idem
+Flight::route('GET /api/objets(/@id)', function ($id) {
+    $id = $id ?? Flight::request()->query['id'] ?? null;
+
+    $sql = 'SELECT id, nom, type, ST_X(geom) AS lng, ST_Y(geom) AS lat,
+                   min_zoom_visible, depart, est_final, icone_url,
+                   icone_taille, icone_ancre, code, indice, id_bloque, id_libere
+            FROM objets ';
+
+    if ($id !== null) {
+        $stmt = getPdo()->prepare($sql . 'WHERE id = :id');
+        $stmt->execute([':id' => (int) $id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Flight::json(['erreur' => 'Objet introuvable'], 404);
+            return;
+        }
+        $data = formatObjet($row);
+    } else {
+        $rows = getPdo()->query($sql . 'WHERE depart = TRUE ORDER BY id')->fetchAll();
+        $data = array_map('formatObjet', $rows);
+    }
+
+    Flight::json($data, 200, true, 'utf-8', JSON_UNESCAPED_UNICODE);
+});
+
+
+
+
+
+
 Flight::start();
 
 ?>
