@@ -25,6 +25,26 @@
 
     <!-- Message au joueur (clic pour fermer) -->
     <div class="message" v-if="message" @click="message = ''">{{ message }}</div>
+    <form class="saisie" v-if="coffre" @submit.prevent="verifierCode">
+        <input v-model="saisie" maxlength="4" inputmode="numeric" placeholder="Code">
+        <button>Valider</button>
+        <button type="button" @click="coffre = null">Fermer</button>
+    </form>
+    <div class="saisie" v-if="accueil">
+    <h2>Hall of fame</h2>
+    <ol>
+        <li v-for="s in scores" :key="s.id">{{ s.pseudo }} : {{ s.score }}</li>
+    </ol>
+    <!-- Recharger la page relance une nouvelle partie -->
+    <button @click="accueil = false" v-if="inventaire.length === 0">Jouer</button>
+    <a href="">Nouvelle partie</a>
+</div>
+
+<form class="saisie" v-if="scoreFinal !== null" @submit.prevent="enregistrerScore">
+    <p>Bravo ! Score : {{ scoreFinal }}</p>
+    <input v-model="pseudo" maxlength="20" placeholder="Pseudo" required>
+    <button>Enregistrer</button>
+</form>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

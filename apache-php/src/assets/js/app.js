@@ -9,6 +9,12 @@ Vue.createApp({
       inventaire: [],  // objets récupérés par le joueur
       selection: null, // id de l'objet sélectionné dans l'inventaire
       message: '',     // message affiché au joueur
+      coffre: null,    // objet dont on saisit le code
+      saisie: '',      // code tapé par le joueur
+      scores: [], 
+      accueil: true, 
+      scoreFinal: null, 
+      pseudo: '',
     };
   },
 
@@ -16,8 +22,9 @@ Vue.createApp({
   mounted() {
     this.initCarte();
     this.chargerObjetsDepart();
+    this.chargerScores();
   },
-
+// début des methodes de l'application
   methods: {
     // Crée la carte Leaflet avec le fond OpenStreetMap
     initCarte() {
@@ -28,6 +35,7 @@ Vue.createApp({
       }).addTo(carte);
       // Un marqueur n'est visible qu'à partir de son niveau de zoom minimum
       carte.on('zoomend', () => this.majVisibilite());
+      carte.setMinZoom(14)
     },
 
     // Appelle l'API : uniquement les objets utiles au départ du jeu
@@ -75,9 +83,19 @@ Vue.createApp({
           // L'objet affiche simplement son code à 4 chiffres
           this.message = `Code : ${objet.code}`;
           break;
-        default:
-          // bloque_par_objet et bloque_par_code : étape suivante
-          this.message = 'Cet objet est bloqué...';
+          // bloque_par_objet et bloque_par_code : 
+        case 'bloque_par_objet':
+          if (this.selection === objet.idBloque) {
+            this.debloquer(objet);
+          } else {
+            this.message = objet.indice;
+          }
+          break;
+        case 'bloque_par_code':
+          this.coffre = objet; // affiche le formulaire
+          this.saisie = '';
+          this.message = objet.indice;
+          break;
       }
     },
 
@@ -86,12 +104,64 @@ Vue.createApp({
       this.inventaire.push(objet);
       carte.removeLayer(marqueurs[objet.id].marqueur);
       delete marqueurs[objet.id];
-      this.message = `Vous avez récupéré : ${objet.nom} (+${objet.indice})`;
+      this.message = `Vous avez récupéré : ${objet.nom}` + (objet.indice ? ` (${objet.indice})` : '');
+      
+      // Certains objets changent le zoom quand on les récupère
+      if (objet.zoomApresRecup) {
+        carte.setMinZoom(0);
+        carte.flyTo(carte.getCenter(), objet.zoomApresRecup); // dézoom animé
+ }
+      if (objet.final) this.terminer();
     },
 
     // Sélection (ou désélection) d'un objet de l'inventaire
     selectionner(objet) {
       this.selection = this.selection === objet.id ? null : objet.id;
     },
+    // Retire l'objet bloqué et fait apparaître celui qu'il libère
+    async debloquer(objet) {
+      carte.removeLayer(marqueurs[objet.id].marqueur);
+      delete marqueurs[objet.id];
+      const reponse = await fetch(`api/objets/${objet.idLibere}`);
+      this.ajouterMarqueur(await reponse.json());
+      this.message = 'Débloqué ! Un nouvel objet est apparu.';
+    },
+
+    async verifierCode() {
+      const reponse = await fetch(`api/objets/${this.coffre.idBloque}`);
+      const objetCode = await reponse.json();
+      if (this.saisie === objetCode.code) {
+        this.debloquer(this.coffre);
+        this.coffre = null;
+      } else {
+        this.message = 'Code incorrect.';
+      }
+    },
+
+        async chargerScores() {
+      const reponse = await fetch('api/scores');
+      this.scores = await reponse.json();
+    },
+
+    async terminer() {
+      const reponse = await fetch('api/fin', { method: 'POST' });
+      this.scoreFinal = (await reponse.json()).score;
+    },
+
+    async enregistrerScore() {
+      const reponse = await fetch('api/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pseudo: this.pseudo }),
+      });
+      if (!reponse.ok) {
+        this.message = 'Score non enregistré.';
+        return;
+      }
+      this.scoreFinal = null;
+      await this.chargerScores();
+      this.accueil = true;
+    },
+
   },
 }).mount('#app');

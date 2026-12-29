@@ -4,6 +4,8 @@ require_once 'flight/Flight.php';
 require_once 'db.inc.php';
 //page d'accueil inventaire  
 Flight::route('/', function() {
+    $_SESSION['debut'] = time();   // départ du chronomètre
+    unset($_SESSION['fin']);
     Flight::render('accueil');
 });
 
@@ -52,7 +54,9 @@ function formatObjet(array $r): array
         'indice'   => $r['indice'],
         'idBloque' => $r['id_bloque'] !== null ? (int) $r['id_bloque'] : null,
         'idLibere' => $r['id_libere'] !== null ? (int) $r['id_libere'] : null,
+        'zoomApresRecup' => $r['zoom_apres_recup'] !== null ? (int) $r['zoom_apres_recup'] : null,
     ];
+    
     // Le code n'est envoyé que pour les objets "code", jamais pour les autres
     if ($r['type'] === 'code') {
         $objet['code'] = $r['code'];
@@ -66,10 +70,12 @@ function formatObjet(array $r): array
 Flight::route('GET /api/objets(/@id)', function ($id) {
     $id = $id ?? Flight::request()->query['id'] ?? null;
 
-    $sql = 'SELECT id, nom, type, ST_X(geom) AS lng, ST_Y(geom) AS lat,
+        $sql = 'SELECT id, nom, type, ST_X(geom) AS lng, ST_Y(geom) AS lat,
                    min_zoom_visible, depart, est_final, icone_url,
-                   icone_taille, icone_ancre, code, indice, id_bloque, id_libere
+                   icone_taille, icone_ancre, code, indice, id_bloque, id_libere,
+                   zoom_apres_recup
             FROM objets ';
+          
 
     if ($id !== null) {
         $stmt = getPdo()->prepare($sql . 'WHERE id = :id');
@@ -89,8 +95,36 @@ Flight::route('GET /api/objets(/@id)', function ($id) {
 });
 
 
+// Arrête le chronomètre quand l'objet final est trouvé
+Flight::route('POST /api/fin', function () {
+    if (!isset($_SESSION['debut'])) {
+        Flight::json(['erreur' => 'Aucune partie en cours'], 400);
+        return;
+    }
+    $_SESSION['fin'] ??= time();
+    Flight::json(['score' => max(0, 10000 - ($_SESSION['fin'] - $_SESSION['debut']))]);
+});
 
+// Enregistre le score
+Flight::route('POST /api/scores', function () {
+    $pseudo = trim((string) (Flight::request()->data['pseudo'] ?? ''));
+    if ($pseudo === '' || !isset($_SESSION['debut'], $_SESSION['fin'])) {
+        Flight::json(['erreur' => 'Score refusé'], 400);
+        return;
+    }
+    $score = max(0, 10000 - ($_SESSION['fin'] - $_SESSION['debut']));
+    $stmt = getPdo()->prepare('INSERT INTO scores (pseudo, score) VALUES (:p, :s)');
+    $stmt->execute([':p' => mb_substr($pseudo, 0, 20), ':s' => $score]);
+    unset($_SESSION['debut'], $_SESSION['fin']); // un seul enregistrement par partie
+    Flight::json(['ok' => true], 201);
+});
 
+// Top 10
+Flight::route('GET /api/scores', function () {
+    Flight::json(getPdo()->query(
+        'SELECT id, pseudo, score FROM scores ORDER BY score DESC, date_fin LIMIT 10'
+    )->fetchAll());
+});
 
 
 Flight::start();

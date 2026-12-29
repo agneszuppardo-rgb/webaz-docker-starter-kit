@@ -13,3 +13,16 @@ header h1 { font-size: 1.1rem; margin: 0; }
 .message { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
            z-index: 1000; background: #fff; padding: 12px 20px; border-radius: 8px;
            box-shadow: 0 2px 8px rgba(0, 0, 0, .4); cursor: pointer; }
+
+.saisie {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2000;          /* au-dessus de la carte Leaflet */
+    background: white;
+    color: black;
+    padding: 1rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
