@@ -86,7 +86,7 @@ Vue.createApp({
       this.inventaire.push(objet);
       carte.removeLayer(marqueurs[objet.id].marqueur);
       delete marqueurs[objet.id];
-      this.message = `Vous avez récupéré : ${objet.nom}`;
+      this.message = `Vous avez récupéré : ${objet.nom} (+${objet.indice})`;
     },
 
     // Sélection (ou désélection) d'un objet de l'inventaire

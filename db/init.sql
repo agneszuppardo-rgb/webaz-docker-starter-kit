@@ -24,11 +24,18 @@ CREATE TABLE scores (
     score    INT NOT NULL,
     date_fin TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+DELETE FROM objets WHERE id IN (1,2,3,4,5,6,7,8,9,10);
+-- puis relancer votre INSERT
 INSERT INTO objets
- (id, nom, type, geom, depart, est_final, icone_url, code, indice, id_bloque, id_libere)
+ (id, nom, type, geom, min_zoom_visible, depart, est_final, icone_url, code, indice, id_bloque, id_libere)
 VALUES
- (1, 'Couronne',     'recuperable',      ST_SetSRID(ST_MakePoint(2.3449, 48.8596), 4326), TRUE,  FALSE, 'assets/img/cle.png',      NULL,   NULL,                          NULL, NULL),
- (2, 'Temoin_Indice','recuperable', ST_SetSRID(ST_MakePoint(2.3414, 48.8571), 4326), TRUE,  FALSE, 'assets/img/coffre.png',   NULL,   'Il faut une clé pour l''ouvrir', 1,    3),
- (3, 'Trotinette',        'recuperable',             ST_SetSRID(ST_MakePoint(2.3262, 48.8705), 4326), FALSE, FALSE, 'assets/img/parchemin.png','4172', NULL,                          NULL, NULL),
- (4, 'Paire_Boucle_Oreille',         'bloque_par_objet',  ST_SetSRID(ST_MakePoint(2.2933, 48.8559), 4326), TRUE,  FALSE, 'assets/img/digicode.png', NULL,   'Le code est sur le parchemin',  3,    5),
- (5, 'Fausse_piste1',           'recuperable',      ST_SetSRID(ST_MakePoint(2.3369, 48.8472), 4326), FALSE, TRUE,  'assets/img/tresor.png',   NULL,   NULL,                          NULL, NULL);
+ (1, 'Couronne',     'recuperable',      ST_SetSRID(ST_MakePoint(2.3449, 48.8596), 4326),15, TRUE,  FALSE, 'assets/img/couronne.png',      NULL,   NULL,                          NULL, NULL),
+ (2, 'Temoin_Indice','recuperable', ST_SetSRID(ST_MakePoint(2.3414, 48.8571), 4326), 15, TRUE,  FALSE, 'assets/img/indice.png',   NULL,   'Pour te deplacer plus loin cherche la trotinette qui se trouve a coté d un gouter', NULL,    NULL),
+ (3, 'Trotinette',        'recuperable',             ST_SetSRID(ST_MakePoint(2.3262, 48.8705), 4326),17, TRUE, FALSE, 'assets/img/trotinette.png',NULL, NULL,                          NULL, NULL),
+ (4, 'Paire_Boucle_Oreille',         'recuperable',  ST_SetSRID(ST_MakePoint(2.2933, 48.8559), 4326),15,  TRUE,  FALSE, 'assets/img/boucle_oreille.png', NULL,   'Bravo vous avez trouvé une boucle d oreille',  NULL,    NULL),
+ (5, 'Fausse_piste1',           'recuperable',      ST_SetSRID(ST_MakePoint(2.3369, 48.8472), 4326),15,  TRUE, FALSE,  'assets/img/fausse_piste1.png',   NULL,   NULL,                          NULL, NULL),
+ (6, 'Enqueteur',           'recuperable',      ST_SetSRID(ST_MakePoint(2.3373, 48.8505), 4326), 15, TRUE, FALSE,  'assets/img/enqueteur.png',   NULL,   NULL,                          NULL, NULL),
+ (7, 'voiture',           'bloque_par_objet',      ST_SetSRID(ST_MakePoint(2.3476, 48.8385), 4326),15,  TRUE, FALSE,  'assets/img/voiture.png',   NULL,   NULL,                          NULL, NULL),
+ (8, 'cle',           'recuperable',      ST_SetSRID(ST_MakePoint(2.3555, 48.8313), 4326),18,  TRUE, FALSE,  'assets/img/cle.png',   NULL,   NULL,                          NULL, NULL),
+ (9, 'Ingenieur',           'code',      ST_SetSRID(ST_MakePoint(2.5869, 48.8411), 4326),15,  FALSE, FALSE,  'assets/img/ingenieur.png',   NULL,   NULL,                          NULL, NULL),
+ (10, 'Coffre_fort',           'bloque_par_code',      ST_SetSRID(ST_MakePoint(2.6037, 48.8564), 4326),15,  FALSE, TRUE,  'assets/img/coffre_fort.png',   NULL,   NULL,                          NULL, NULL);
