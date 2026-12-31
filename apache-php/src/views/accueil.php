@@ -6,7 +6,7 @@
     <title>geoEscape</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="assets/css/style.css">
-    <label><input type="checkbox" v-model="tricher"> Tricher</label>
+    
 </head>
 <body>
 <div id="app">
@@ -20,6 +20,7 @@
                 <img :src="objet.icone.url" :alt="objet.nom">
             </div>
         </div>
+        <label><input type="checkbox" v-model="tricher"> Tricher</label>
     </header>
 
     <div id="carte"></div>
@@ -50,6 +51,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/app.js?v=2"></script>
 </body>
 </html>

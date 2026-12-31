@@ -1,3 +1,4 @@
+console.log('app.js version 2 chargé');
 // Les objets Leaflet sont gardés HORS de Vue : Vue les transformerait en
 // proxys réactifs, ce qui peut casser Leaflet.
 let carte;
@@ -26,6 +27,14 @@ Vue.createApp({
     this.chargerObjetsDepart();
     this.chargerScores();
   },
+  watch: {
+    // Affiche ou retire la carte de chaleur quand la case change
+        tricher(actif) {
+      console.log('tricher =', actif, 'couche =', chaleur);
+      if (actif) chaleur.addTo(carte);
+      else carte.removeLayer(chaleur);
+    },
+  },
 // début des methodes 
   methods: {
     // Crée la carte Leaflet avec le fond OpenStreetMap
@@ -38,8 +47,8 @@ Vue.createApp({
       // Un marqueur n'est visible qu'à partir de son niveau de zoom minimum
       carte.on('zoomend', () => this.majVisibilite());
       carte.setMinZoom(14)
-      chaleur = L.tileLayer.wms('http://localhost:8080/geoserver/geoescape/wms', {
-        layers: 'geoescape:objets',
+      chaleur = L.tileLayer.wms('http://localhost:8080/geoserver/carto/wms', {
+        layers: 'carto:objets',
         format: 'image/png',
         transparent: true,
       });
@@ -170,13 +179,7 @@ Vue.createApp({
       this.accueil = true;
     },
   }, // fin des methodes
-  watch: {
-    // Affiche ou retire la carte de chaleur quand la case change
-    tricher(actif) {
-      if (actif) chaleur.addTo(carte);
-      else carte.removeLayer(chaleur);
-    },
-  },
+  
 
   
 }).mount('#app');
