@@ -1,6 +1,7 @@
 // Les objets Leaflet sont gardés HORS de Vue : Vue les transformerait en
 // proxys réactifs, ce qui peut casser Leaflet.
 let carte;
+let chaleur; // couche WMS, elle est gardée hors de vue pour ne pas la recréer à chaque zoom 
 const marqueurs = {}; // id de l'objet -> { marqueur, objet }
 
 Vue.createApp({
@@ -15,6 +16,7 @@ Vue.createApp({
       accueil: true, 
       scoreFinal: null, 
       pseudo: '',
+      tricher: false,
     };
   },
 
@@ -24,7 +26,7 @@ Vue.createApp({
     this.chargerObjetsDepart();
     this.chargerScores();
   },
-// début des methodes de l'application
+// début des methodes 
   methods: {
     // Crée la carte Leaflet avec le fond OpenStreetMap
     initCarte() {
@@ -36,6 +38,11 @@ Vue.createApp({
       // Un marqueur n'est visible qu'à partir de son niveau de zoom minimum
       carte.on('zoomend', () => this.majVisibilite());
       carte.setMinZoom(14)
+      chaleur = L.tileLayer.wms('http://localhost:8080/geoserver/geoescape/wms', {
+        layers: 'geoescape:objets',
+        format: 'image/png',
+        transparent: true,
+      });
     },
 
     // Appelle l'API : uniquement les objets utiles au départ du jeu
@@ -138,7 +145,7 @@ Vue.createApp({
       }
     },
 
-        async chargerScores() {
+    async chargerScores() {
       const reponse = await fetch('api/scores');
       this.scores = await reponse.json();
     },
@@ -162,6 +169,14 @@ Vue.createApp({
       await this.chargerScores();
       this.accueil = true;
     },
-
+  }, // fin des methodes
+  watch: {
+    // Affiche ou retire la carte de chaleur quand la case change
+    tricher(actif) {
+      if (actif) chaleur.addTo(carte);
+      else carte.removeLayer(chaleur);
+    },
   },
+
+  
 }).mount('#app');

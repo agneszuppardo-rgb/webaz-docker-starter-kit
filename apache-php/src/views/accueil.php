@@ -6,6 +6,7 @@
     <title>geoEscape</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="assets/css/style.css">
+    <label><input type="checkbox" v-model="tricher"> Tricher</label>
 </head>
 <body>
 <div id="app">
@@ -31,7 +32,7 @@
         <button type="button" @click="coffre = null">Fermer</button>
     </form>
     <div class="saisie" v-if="accueil">
-    <h2>Hall of fame</h2>
+    <h2>Table des scores</h2>
     <ol>
         <li v-for="s in scores" :key="s.id">{{ s.pseudo }} : {{ s.score }}</li>
     </ol>
