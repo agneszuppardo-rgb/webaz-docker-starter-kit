@@ -30,7 +30,6 @@ Vue.createApp({
   watch: {
     // Affiche ou retire la carte de chaleur quand la case change
         tricher(actif) {
-      console.log('tricher =', actif, 'couche =', chaleur);
       if (actif) chaleur.addTo(carte);
       else carte.removeLayer(chaleur);
     },
@@ -39,7 +38,7 @@ Vue.createApp({
   methods: {
     // Crée la carte Leaflet avec le fond OpenStreetMap
     initCarte() {
-      carte = L.map('carte').setView([48.8575, 2.343], 15);
+      carte = L.map('carte').setView([48.8810, 2.3358], 15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap',
@@ -90,7 +89,7 @@ Vue.createApp({
     },
 
     // Action déclenchée au clic, selon le type de l'objet
-    clicObjet(objet) {
+    async clicObjet(objet) {
       switch (objet.type) {
         case 'recuperable':
           this.recuperer(objet);
@@ -103,8 +102,11 @@ Vue.createApp({
         case 'bloque_par_objet':
           if (this.selection === objet.idBloque) {
             this.debloquer(objet);
-          } else {
-            this.message = objet.indice;
+        } else {
+            // quand le joueur n'a pas le bon objet on demande à l'API quel objet est nécessaire
+            const reponse = await fetch(`api/objets/${objet.idBloque}`);
+            const bloquant = await reponse.json();
+            this.message = `${objet.indice} (objet requis : ${bloquant.nom})`;
           }
           break;
         case 'bloque_par_code':
