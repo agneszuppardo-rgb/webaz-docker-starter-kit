@@ -1,6 +1,5 @@
-console.log('app.js version 2 chargé');
-// Les objets Leaflet sont gardés HORS de Vue : Vue les transformerait en
-// proxys réactifs, ce qui peut casser Leaflet.
+console.log('app.js version 3 chargé');   // verifier ce n'est pas une ancienne version qui se charge
+// Les objets Leaflet sont gardés en dehors de Vue car Vue les transformerait en proxys réactifs, ce qui peut casser Leaflet.
 let carte;
 let chaleur; // couche WMS, elle est gardée hors de vue pour ne pas la recréer à chaque zoom 
 const marqueurs = {}; // id de l'objet -> { marqueur, objet }
@@ -13,11 +12,12 @@ Vue.createApp({
       message: '',     // message affiché au joueur
       coffre: null,    // objet dont on saisit le code
       saisie: '',      // code tapé par le joueur
-      scores: [], 
+      scores: [],       // tableau des scores
       accueil: true, 
-      scoreFinal: null, 
-      pseudo: '',
-      tricher: false,
+      scoreFinal: null,   // score final du joueur (temps écoulé en secondes)
+      pseudo: '',        // nom du joueur pour enregistrer le score
+      tricher: false,    // carte de chaleur affichée ou non
+      intro: true,        // fenêtre d'introduction du contexte du jeu qui s'affiche au démarrage
     };
   },
 
@@ -28,17 +28,17 @@ Vue.createApp({
     this.chargerScores();
   },
   watch: {
-    // Affiche ou retire la carte de chaleur quand la case change
+    // Affiche ou retire la carte de chaleur quand la case est coché ou non
         tricher(actif) {
-      if (actif) chaleur.addTo(carte);
-      else carte.removeLayer(chaleur);
+      if (actif) chaleur.addTo(carte);    // ajoute la couche WMS
+      else carte.removeLayer(chaleur);    // retire la couche WMS
     },
   },
 // début des methodes 
   methods: {
     // Crée la carte Leaflet avec le fond OpenStreetMap
     initCarte() {
-      carte = L.map('carte').setView([48.8810, 2.3358], 15);
+      carte = L.map('carte').setView([48.8621, 2.3374], 15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap',
@@ -56,30 +56,30 @@ Vue.createApp({
     // Appelle l'API : uniquement les objets utiles au départ du jeu
     async chargerObjetsDepart() {
       try {
-        const reponse = await fetch('api/objets');
-        const objets = await reponse.json();
+        const reponse = await fetch('api/objets'); // on appelle uniquement les objets de depart (depart = true)
+        const objets = await reponse.json();       
         objets.forEach(objet => this.ajouterMarqueur(objet));
-      } catch (e) {
-        this.message = 'Impossible de charger le jeu.';
+      } catch (e) {                                      // si l'API ne répond pas ou renvoie une erreur
+        this.message = 'Impossible de charger le jeu.';  // message d'erreur affiché au joueur
       }
     },
 
     // Crée le marqueur d'un objet (position, icône, clic)
     ajouterMarqueur(objet) {
       const icone = L.icon({
-        iconUrl: objet.icone.url,
-        iconSize: objet.icone.taille,
-        iconAnchor: objet.icone.ancre,
+        iconUrl: objet.icone.url,          // URL de l'image de l'icône
+        iconSize: objet.icone.taille,      // taille de l'icône en pixels
+        iconAnchor: objet.icone.ancre,     // point de l'icône qui correspond à la position de l'objet
       });
       const marqueur = L.marker([objet.lat, objet.lng], { icon: icone, title: objet.nom });
-      marqueur.on('click', () => this.clicObjet(objet));
-      marqueurs[objet.id] = { marqueur, objet };
-      this.majVisibilite();
+      marqueur.on('click', () => this.clicObjet(objet)); // clic sur le marqueur : on appelle la méthode clicObjet avec l'objet correspondant
+      marqueurs[objet.id] = { marqueur, objet };         // on garde le marqueur pour pouvoir le retirer plus tard
+      this.majVisibilite();                              // affiche le marqueur si le zoom est suffisant
     },
 
     // Affiche ou masque chaque marqueur selon le zoom courant
     majVisibilite() {
-      const zoom = carte.getZoom();
+      const zoom = carte.getZoom();     // niveau de zoom courant
       for (const id in marqueurs) {
         const { marqueur, objet } = marqueurs[id];
         const visible = zoom >= objet.minZoom;
@@ -90,7 +90,7 @@ Vue.createApp({
 
     // Action déclenchée au clic, selon le type de l'objet
     async clicObjet(objet) {
-      switch (objet.type) {
+      switch (objet.type) {          // differents cas pour chaque type d'objet
         case 'recuperable':
           this.recuperer(objet);
           break;
@@ -98,7 +98,6 @@ Vue.createApp({
           // L'objet affiche simplement son code à 4 chiffres
           this.message = `Code : ${objet.code}`;
           break;
-          // bloque_par_objet et bloque_par_code : 
         case 'bloque_par_objet':
           if (this.selection === objet.idBloque) {
             this.debloquer(objet);
@@ -119,12 +118,12 @@ Vue.createApp({
 
     // Objet récupérable : passe dans l'inventaire et disparaît de la carte
     recuperer(objet) {
-      this.inventaire.push(objet);
+      this.inventaire.push(objet);                          // ajoute l'objet à l'inventaire du joueur
       carte.removeLayer(marqueurs[objet.id].marqueur);
       delete marqueurs[objet.id];
       this.message = `Vous avez récupéré : ${objet.nom}` + (objet.indice ? ` (${objet.indice})` : '');
       
-      // Certains objets changent le zoom quand on les récupère
+      // Certains objets changent le zoom quand on les récupère   (c'est le cas de la trotinette qui dézoome pour voir la ville)
       if (objet.zoomApresRecup) {
         carte.setMinZoom(0);
         carte.flyTo(carte.getCenter(), objet.zoomApresRecup); // dézoom animé
@@ -132,7 +131,7 @@ Vue.createApp({
       if (objet.final) this.terminer();
     },
 
-    // Sélection (ou désélection) d'un objet de l'inventaire
+    // Sélection (ou désélection) d'un objet de l'inventaire    (ça va nous servir pour debloquer la voiture avec la cle)
     selectionner(objet) {
       this.selection = this.selection === objet.id ? null : objet.id;
     },
@@ -145,8 +144,8 @@ Vue.createApp({
       this.message = 'Débloqué ! Un nouvel objet est apparu.';
     },
 
-    async verifierCode() {
-      const reponse = await fetch(`api/objets/${this.coffre.idBloque}`);
+    async verifierCode() {                     // methode pour verifier le code saisi par le joueur et debloquer le coffre si le code est correct
+      const reponse = await fetch(`api/objets/${this.coffre.idBloque}`);    // on appelle l'API pour récupérer l'objet bloqué par le coffre
       const objetCode = await reponse.json();
       if (this.saisie === objetCode.code) {
         this.debloquer(this.coffre);
@@ -156,21 +155,21 @@ Vue.createApp({
       }
     },
 
-    async chargerScores() {
-      const reponse = await fetch('api/scores');
+    async chargerScores() {             // methode pour charger les scores depuis l'API et les stocker dans la variable scores
+      const reponse = await fetch('api/scores');  // on appelle l'API pour récupérer les scores
       this.scores = await reponse.json();
     },
 
-    async terminer() {
-      const reponse = await fetch('api/fin', { method: 'POST' });
+    async terminer() {                    // methode pour terminer le jeu et calculer le score final
+      const reponse = await fetch('api/fin', { method: 'POST' });    // on utilise la méthode POST pour signaler la fin du jeu et calculer le score
       this.scoreFinal = (await reponse.json()).score;
     },
 
-    async enregistrerScore() {
+    async enregistrerScore() {            // methode pour enregistrer le score final du joueur avec son pseudo
       const reponse = await fetch('api/scores', {
-        method: 'POST',
+        method: 'POST',                   // on utilise la methode POST pour envoyer le pseudo et le score au serveur
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pseudo: this.pseudo }),
+        body: JSON.stringify({ pseudo: this.pseudo }),   // on envoie le pseudo du joueur au serveur pour enregistrer le score
       });
       if (!reponse.ok) {
         this.message = 'Score non enregistré.';

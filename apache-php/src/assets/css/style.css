@@ -3,20 +3,20 @@ html, body { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center;
          background: #2b2b2b; color: #fff; padding: 8px 16px; }
 header h1 { font-size: 1.1rem; margin: 0; }
-.inventaire { display: flex; gap: 8px; min-height: 44px; }
-.slot { width: 44px; height: 44px; background: #777; border: 2px solid transparent;
+.inventaire { display: flex; gap: 8px; min-height: 44px; }                                  /* on ajoute un espace minimum pour l'inventaire pour que les slots soient toujours visibles même si aucun objet n'est sélectionné */
+.slot { width: 44px; height: 44px; background: #777; border: 2px solid transparent;      /* on ajoute une bordure transparente pour que les slots aient la même taille même si aucun objet n'est sélectionné */
         border-radius: 4px; display: flex; align-items: center; justify-content: center;
         cursor: pointer; }
-.slot.selectionne { background: #ffeb3b; border-color: #fff; }
-.slot img { max-width: 36px; max-height: 36px; }
+.slot.selectionne { background: #ffeb3b; border-color: #fff; }                         /* lorsqu'un objet est sélectionné, on change la couleur de fond et la bordure du slot pour indiquer qu'il est actif */
+.slot img { max-width: 36px; max-height: 36px; }                                           
 #carte { flex: 1; }
 .message { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
            z-index: 1000; background: #fff; padding: 12px 20px; border-radius: 8px;
            box-shadow: 0 2px 8px rgba(0, 0, 0, .4); cursor: pointer; }
 
-.saisie {
+.saisie {                                                                                 /* style pour la saisie du code du coffre fort */
     position: fixed;
-    top: 50%;
+    top: 75%;
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 2000;          /* au-dessus de la carte Leaflet */
@@ -25,4 +25,9 @@ header h1 { font-size: 1.1rem; margin: 0; }
     padding: 1rem;
     border-radius: 8px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+.intro{
+    z-index: 3000;          /* au dessus du classement */
+    width: 90%;
+    max-width: 420x;
 }
