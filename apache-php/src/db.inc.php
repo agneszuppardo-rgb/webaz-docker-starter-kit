@@ -7,7 +7,7 @@ function getPdo(): PDO
     static $pdo = null; // une seule connexion par requête
     if ($pdo === null) {
         $pdo = new PDO(
-            'pgsql:host=db;port=5432;dbname=mydb',
+            'pgsql:host=db;port=5432;dbname=mydb',  // nom du service docker-compose pour la base de données
             'postgres',
             'postgres',
             [

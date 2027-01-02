@@ -30,7 +30,6 @@ Flight::route('GET /api/test', function () {       // route pour tester l'API
 
 // Transforme une ligne SQL en tableau prêt pour le JSON.
 // Les types sont forcés explicitement : PDO peut renvoyer des chaînes
-// pour les nombres, et le code doit rester une chaîne ("0427" ≠ 427).
 function formatObjet(array $r): array
 {
     // Les colonnes INT[] arrivent sous la forme "{32,32}" : on les convertit en tableau
